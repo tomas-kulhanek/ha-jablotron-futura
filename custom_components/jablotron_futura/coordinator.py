@@ -13,7 +13,7 @@ from homeassistant.util import dt as ha_dt
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
-from .const import DOMAIN, CONF_UNIT_ID, DEFAULT_UNIT_ID, KEYS, INP_START_ALFA
+from .const import DOMAIN, CONF_UNIT_ID, DEFAULT_UNIT_ID, KEYS, INP_START_ALFA, INP_START_SENS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -121,6 +121,7 @@ class FuturaCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         inp_34_38 = await self._read_block(34, 5, input_regs=True)   # 34..38 (vlhkosti + NTC)
         inp_40_48 = await self._read_block(40, 9, input_regs=True)   # 40..48 (filtr, příkon, zpětně získávané teplo, výkon topení dohřevu, průtok, ventilátory)
         inp_52 = await self._read_block(52, 1, input_regs=True)      # 52 baterie RTC
+        inp_sens_bits = await self._read_block(KEYS["sens_connected_bits"], 2, input_regs=True)  # 67-68 (bitfield)
         inp_alfa_bits = await self._read_block(KEYS["alfa_connected_bits"], 1, input_regs=True)  # 75 (bitfield)
 
         # Holding area (0..17 je u Futury souvislý rozsah)
@@ -170,6 +171,27 @@ class FuturaCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         data["fan_rpm_exhaust"]  = self._u16_from(inp_40_48, 40, KEYS["fan_rpm_exhaust"])
         data["rtc_batt_voltage"] = self._u16_from(inp_52, 52, KEYS["rtc_batt_voltage"])
 
+        # SENS - Připojené CO2 senzory, bity 0..7 (bity představují jednotlivé CO2 senzory). Proto si přečtu jen první registr.
+        bits = self._u16_from(
+            inp_sens_bits, KEYS["sens_connected_bits"], KEYS["sens_connected_bits"]
+        )
+        data["sens_connected_bits"] = bits
+        data["sens_count"] = bits.bit_count()
+        for i in range(1, 9):
+            connected = bool(bits & (1 << (i - 1)))
+            data[f"sens_{i}_available"] = connected
+            if not connected:
+                continue
+            base = INP_START_SENS + (i - 1) * 5
+            # Each SENS occupies the first 5 registers of its 5-register slot
+            # (115..119, 120..124, ...). 
+            block = await self._read_block(base, 5, input_regs=True)
+            data[f"sens_mb_address_{i}"] = self._u16_from(block, base, base)
+            data[f"sens_options_{i}"] = self._u16_from(block, base, base + 1)
+            data[f"sens_co2_{i}"] = self._u16_from(block, base, base + 2)
+            data[f"sens_temp_{i}"] = self._i16_from(block, base, base + 3) / 10.0
+            data[f"sens_humi_{i}"] = self._u16_from(block, base, base + 4) / 10.0
+
         # ALFA
         bits = self._u16_from(
             inp_alfa_bits, KEYS["alfa_connected_bits"], KEYS["alfa_connected_bits"]
@@ -211,7 +233,7 @@ class FuturaCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         v = data.get("mode_raw", 0)
         data["mode_text"] = ["Vypnuto","1","2","3","4","5","Auto"][v] if v in (0,1,2,3,4,5,6) else "Neznámé"
 
-        for key in ("boost_remaining_s","circulation_remaining_s"):
+        for key in ("boost_remaining_s","circulation_remaining_s","overpressure_remaining_s"):
             s = int(data.get(key, 0) or 0)
             data[key.replace("_s", "_min")] = (s + 59) // 60
 

@@ -12,6 +12,7 @@ from homeassistant.const import (
     CONCENTRATION_PARTS_PER_MILLION,
     UnitOfVolumeFlowRate,
     UnitOfElectricPotential,
+    UnitOfTime,
 )
 
 from .entity import FuturaEntity
@@ -69,6 +70,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for k, n in (("humi_outdoor","Vlhkost venku"),("humi_supply","Vlhkost do domu"),("humi_extract","Vlhkost z domu"),("humi_exhaust","Vlhkost odtah")):
         ents.append(FuturaSimpleSensor(coord, k, n, PERCENTAGE, SensorDeviceClass.HUMIDITY))
 
+    # SENS sensors
+    ents.append(FuturaSimpleSensor(coord, "sens_count", "SENZOR – počet"))
+    for i in range(1, 9):
+        prefix = f"SENZOR {i}"
+        avail = f"sens_{i}_available"
+        ents.append(FuturaSimpleSensor(coord, f"sens_mb_address_{i}", f"{prefix} – adresa", avail_key=avail))
+        ents.append(FuturaSimpleSensor(coord, f"sens_options_{i}", f"{prefix} – nastavení", avail_key=avail))
+        ents.append(FuturaSimpleSensor(coord, f"sens_temp_{i}", f"{prefix} – teplota", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, avail_key=avail))
+        ents.append(FuturaSimpleSensor(coord, f"sens_humi_{i}", f"{prefix} – vlhkost", PERCENTAGE, SensorDeviceClass.HUMIDITY, avail_key=avail))
+        ents.append(FuturaSimpleSensor(coord, f"sens_co2_{i}", f"{prefix} – CO₂", CONCENTRATION_PARTS_PER_MILLION, avail_key=avail))
+
     # ALFA controllers
     ents.append(FuturaSimpleSensor(coord, "alfa_count", "ALFA – počet"))
     for i in range(1, 9):
@@ -100,15 +112,16 @@ async def async_setup_entry(hass, entry, async_add_entities):
     ents.append(FuturaSimpleSensor(coord, "humi_set_raw", "Požadovaná vlhkost (raw)", PERCENTAGE, SensorDeviceClass.HUMIDITY))
 
     # Times
-    ents.append(FuturaSimpleSensor(coord, "boost_remaining_s", "Boost – zbývá (s)"))
-    ents.append(FuturaSimpleSensor(coord, "boost_remaining_min", "Boost – zbývá (min)"))
-    ents.append(FuturaSimpleSensor(coord, "circulation_remaining_s", "Cirkulace – zbývá (s)"))
-    ents.append(FuturaSimpleSensor(coord, "circulation_remaining_min", "Cirkulace – zbývá (min)"))
-    ents.append(FuturaSimpleSensor(coord, "night_remaining_s", "Noc – zbývá (s)"))
-    ents.append(FuturaSimpleSensor(coord, "night_remaining_h", "Noc – zbývá (h)"))
-    ents.append(FuturaSimpleSensor(coord, "party_remaining_s", "Party – zbývá (s)"))
-    ents.append(FuturaSimpleSensor(coord, "party_remaining_h", "Party – zbývá (h)"))
-    ents.append(FuturaSimpleSensor(coord, "overpressure_remaining_s", "Přetlak – zbývá (s)"))
+    ents.append(FuturaSimpleSensor(coord, "boost_remaining_s", "Boost – zbývá (s)", UnitOfTime.SECONDS))
+    ents.append(FuturaSimpleSensor(coord, "boost_remaining_min", "Boost – zbývá (min)", UnitOfTime.MINUTES))
+    ents.append(FuturaSimpleSensor(coord, "circulation_remaining_s", "Cirkulace – zbývá (s)", UnitOfTime.SECONDS))
+    ents.append(FuturaSimpleSensor(coord, "circulation_remaining_min", "Cirkulace – zbývá (min)", UnitOfTime.MINUTES))
+    ents.append(FuturaSimpleSensor(coord, "night_remaining_s", "Noc – zbývá (s)", UnitOfTime.SECONDS))
+    ents.append(FuturaSimpleSensor(coord, "night_remaining_h", "Noc – zbývá (h)", UnitOfTime.HOURS))
+    ents.append(FuturaSimpleSensor(coord, "party_remaining_s", "Party – zbývá (s)", UnitOfTime.SECONDS))
+    ents.append(FuturaSimpleSensor(coord, "party_remaining_h", "Party – zbývá (h)", UnitOfTime.HOURS))
+    ents.append(FuturaSimpleSensor(coord, "overpressure_remaining_s", "Přetlak – zbývá (s)", UnitOfTime.SECONDS))
+    ents.append(FuturaSimpleSensor(coord, "overpressure_remaining_min", "Přetlak – zbývá (min)", UnitOfTime.MINUTES))
     ents.append(FuturaSimpleSensor(coord, "away_begin_ts", "Dovolená – začátek (unix)"))
     ents.append(FuturaSimpleSensor(coord, "away_end_ts", "Dovolená – konec (unix)"))
     ents.append(FuturaSimpleSensor(coord, "away_begin_text", "Dovolená – začátek"))
