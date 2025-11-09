@@ -19,6 +19,7 @@ PLATFORMS = [
 # Input registers (read-only)
 INP_START_MAIN = 14
 INP_LEN_MAIN = 37   # 14..52
+INP_START_SENS = 115
 INP_START_ALFA = 160
 
 # Holding registers (read/write)
@@ -56,6 +57,9 @@ KEYS = {
     "fan_rpm_exhaust": 48,      # uint16 (rpm)
     "rtc_batt_voltage": 52,     # uint16 (mV)
 
+    # SENS sensors 67-68
+    "sens_connected_bits": 67,  # uint32 bitfield
+
     # ALFA controllers
     "alfa_connected_bits": 75,  # uint16 bitfield
 
@@ -77,6 +81,14 @@ KEYS = {
     "cooling_enable_raw": 16,   # 0/1
     "comfort_enable_raw": 17,   # 0/1
 }
+
+for i in range(1, 9):
+    base = 115 + (i - 1) * 5
+    KEYS[f"sens_mb_address_{i}"] = base       # uint16
+    KEYS[f"sens_options_{i}"] = base + 1      # uint16 bit flags
+    KEYS[f"sens_co2_{i}"] = base + 2          # uint16 ppm
+    KEYS[f"sens_temp_{i}"] = base + 3         # int16 x0.1 °C
+    KEYS[f"sens_humi_{i}"] = base + 4         # uint16 x0.1 %
 
 for i in range(1, 9):
     base = 160 + (i - 1) * 10

@@ -61,6 +61,25 @@ class FuturaCirculationMinutes(FuturaEntity, NumberEntity):
         await self.coordinator.async_request_refresh()
 
 
+class FuturaOverpressureMinutes(FuturaEntity, NumberEntity):
+    def __init__(self, coordinator: FuturaCoordinator):
+        super().__init__(coordinator, "Přetlak – minuty", "overpressure_minutes")
+        self._attr_native_min_value = 0
+        self._attr_native_max_value = 120
+        self._attr_native_step = 1
+        self._attr_unit_of_measurement = "min"
+
+    @property
+    def native_value(self) -> float | None:
+        s = int(self.coordinator.data.get("overpressure_remaining_s", 0))
+        return (s + 59) // 60
+
+    async def async_set_native_value(self, value: float) -> None:
+        secs = int(value) * 60
+        await self.coordinator._write_u16(3, secs)
+        await self.coordinator.async_request_refresh()
+
+
 class FuturaNightHours(FuturaEntity, NumberEntity):
     def __init__(self, coordinator: FuturaCoordinator):
         super().__init__(coordinator, "Noc – hodiny", "night_hours")
@@ -107,6 +126,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         FuturaTempSetNumber(coord),
         FuturaBoostMinutes(coord),
         FuturaCirculationMinutes(coord),
+        FuturaOverpressureMinutes(coord),
         FuturaNightHours(coord),
         FuturaPartyHours(coord),
     ], True)
