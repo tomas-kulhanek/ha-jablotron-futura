@@ -103,8 +103,8 @@ class FuturaCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
     @staticmethod
     def _u32_from(block: list[int], base: int, addr: int) -> int:
         idx = addr - base
-        hi = block[idx]
-        lo = block[idx + 1]
+        lo = block[idx]
+        hi = block[idx + 1]
         return (hi << 16) | lo
 
     @staticmethod
@@ -309,7 +309,7 @@ class FuturaCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         lo = value & 0xFFFF
         try:
             kwargs = {self._device_kwarg: self.unit}
-            rr = await client.write_registers(address, values=[hi, lo], **kwargs)
+            rr = await client.write_registers(address, values=[lo, hi], **kwargs)
         except ModbusException as e:
             try:
                 await client.close()
