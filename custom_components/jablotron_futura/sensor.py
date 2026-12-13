@@ -9,10 +9,16 @@ from homeassistant.const import (
     UnitOfTemperature,
     PERCENTAGE,
     UnitOfPower,
-    CONCENTRATION_PARTS_PER_MILLION,
     UnitOfVolumeFlowRate,
     UnitOfElectricPotential,
 )
+
+try:
+    from homeassistant.const import UnitOfRatio
+
+    PARTS_PER_MILLION = UnitOfRatio.PARTS_PER_MILLION
+except ImportError:  # Home Assistant older than UnitOfRatio
+    from homeassistant.const import CONCENTRATION_PARTS_PER_MILLION as PARTS_PER_MILLION
 
 from .entity import FuturaEntity
 from .coordinator import FuturaCoordinator
@@ -93,7 +99,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                                            SensorDeviceClass.TEMPERATURE, avail_key=avail))
             ents.append(FuturaSimpleSensor(coord, f"mk_ui_humi_{i}", f"{prefix} – vlhkost", PERCENTAGE,
                                            SensorDeviceClass.HUMIDITY, avail_key=avail))
-            ents.append(FuturaSimpleSensor(coord, f"mk_ui_co2_{i}", f"{prefix} – CO₂", CONCENTRATION_PARTS_PER_MILLION,
+            ents.append(FuturaSimpleSensor(coord, f"mk_ui_co2_{i}", f"{prefix} – CO₂", PARTS_PER_MILLION,
                                            avail_key=avail))
 
     # mk sensors
@@ -111,7 +117,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                                            SensorDeviceClass.TEMPERATURE, avail_key=avail))
             ents.append(FuturaSimpleSensor(coord, f"mk_sens_humi_{i}", f"{prefix} – vlhkost", PERCENTAGE,
                                            SensorDeviceClass.HUMIDITY, avail_key=avail))
-            ents.append(FuturaSimpleSensor(coord, f"mk_sens_co2_{i}", f"{prefix} – CO₂", CONCENTRATION_PARTS_PER_MILLION,
+            ents.append(FuturaSimpleSensor(coord, f"mk_sens_co2_{i}", f"{prefix} – CO₂", PARTS_PER_MILLION,
                                            avail_key=avail))
 
     # ALFA controllers
@@ -124,7 +130,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     #     ents.append(FuturaSimpleSensor(coord, f"alfa_temp_{i}", f"{prefix} – teplota", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, avail_key=avail))
     #     ents.append(FuturaSimpleSensor(coord, f"alfa_ntc_temp_{i}", f"{prefix} – teplota NTC", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, avail_key=avail))
     #     ents.append(FuturaSimpleSensor(coord, f"alfa_humi_{i}", f"{prefix} – vlhkost", PERCENTAGE, SensorDeviceClass.HUMIDITY, avail_key=avail))
-    #     ents.append(FuturaSimpleSensor(coord, f"alfa_co2_{i}", f"{prefix} – CO₂", CONCENTRATION_PARTS_PER_MILLION, avail_key=avail))
+    #     ents.append(FuturaSimpleSensor(coord, f"alfa_co2_{i}", f"{prefix} – CO₂", PARTS_PER_MILLION, avail_key=avail))
 
     alfa_count = int(coord.data.get("alfa_count", 0) or 0)
     if alfa_count > 0:
@@ -140,7 +146,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ents.append(FuturaSimpleSensor(coord, f"alfa_temp_{i}", f"{prefix} – teplota", UnitOfTemperature.CELSIUS,SensorDeviceClass.TEMPERATURE, avail_key=avail))
             ents.append(FuturaSimpleSensor(coord, f"alfa_ntc_temp_{i}", f"{prefix} – teplota NTC", UnitOfTemperature.CELSIUS,SensorDeviceClass.TEMPERATURE, avail_key=avail))
             ents.append(FuturaSimpleSensor(coord, f"alfa_humi_{i}", f"{prefix} – vlhkost", PERCENTAGE, SensorDeviceClass.HUMIDITY,avail_key=avail))
-            ents.append(FuturaSimpleSensor(coord, f"alfa_co2_{i}", f"{prefix} – CO₂", CONCENTRATION_PARTS_PER_MILLION, avail_key=avail))
+            ents.append(FuturaSimpleSensor(coord, f"alfa_co2_{i}", f"{prefix} – CO₂", PARTS_PER_MILLION, avail_key=avail))
 
     # Performance
     ents.append(FuturaSimpleSensor(coord, "filter_wear", "Zanesení filtrů", PERCENTAGE))
